@@ -43,3 +43,5 @@ python inference/infer_mix.py --image frame.png --text "The camera moves to the 
 ```
 
 输入首帧和英文运镜描述，输出含 30 帧相机位姿的 JSON。推理只读取冻结模型、CLIP 和 `half.pt`，可用 `--checkpoint` 指定部署文件。外部仓库及权重的默认目录分别是项目根下的 `external/GenDoP` 与 `weights`，也可设置 `GENDOP_REPO`、`FILM_DEMO_WEIGHTS`。
+
+使用同一份 `half.pt` 做纯提示词推理时，将 `--image frame.png` 换成 `--text-only`。这个模式把适配器的首帧特征设为零，保留适配器对文本条件下生成过程的修正。输出 JSON 的 `conditioning` 字段会记录该模式。历史验证使用真实首帧，纯提示词模式的效果需要单独评测。

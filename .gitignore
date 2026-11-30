@@ -5,10 +5,17 @@
 !*.md
 !*.patch
 !requirements*.txt
+!/run.cmd
+!/prompt.txt
 !.gitignore
 !.gitattributes
 /external/
 /weights/
+/archives/
+/figures/
+/students/
+/outputs/camera_runs/
+/outputs/GenDoP/保留结果/
 **/.venv/
 **/__pycache__/
 **/shots/

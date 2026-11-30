@@ -26,6 +26,8 @@ PROJECT = PROJECT_ROOT
 GENDOP = GENDOP_REPO
 WEIGHTS = WEIGHT_ROOT / "GenDoP/text_motion.safetensors"
 CHECKPOINT = ARCHIVE.parent / "DataDoP/training_full/dgca_followup/mix/training/models/half.pt"
+if not CHECKPOINT.is_file():
+    CHECKPOINT = WEIGHT_ROOT / "mix/half.pt"
 LENGTH = 300
 sys.path.insert(0, str(GENDOP))
 
@@ -176,23 +178,29 @@ def decode(native, protocol):
 
 
 def main():
-    import clip
-    from PIL import Image
-
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--image", type=Path, required=True, help="First RGB frame")
+    condition = parser.add_mutually_exclusive_group(required=True)
+    condition.add_argument("--image", type=Path, help="First RGB frame")
+    condition.add_argument("--text-only", action="store_true",
+                           help="Run the trained mix adapter with its visual input set to zero")
     parser.add_argument("--text", required=True, help="English camera movement description")
     parser.add_argument("--output", type=Path, required=True, help="Output camera trajectory JSON")
     parser.add_argument("--seed", type=int, default=20261123)
     parser.add_argument("--checkpoint", type=Path, default=CHECKPOINT, help="Trained half-strength mix adapter")
     args = parser.parse_args()
 
-    encoder, preprocess = clip.load(str(WEIGHT_ROOT / "clip/ViT-B-32.pt"), device="cuda", jit=False)
-    with torch.inference_mode(), Image.open(args.image) as image:
-        pixels = preprocess(image.convert("RGB"))[None].cuda()
-        visual = F.normalize(encoder.encode_image(pixels).float(), dim=-1)
-    del encoder
     adapter = load_adapter(args.checkpoint).requires_grad_(False).eval().cuda()
+    if args.text_only:
+        visual = adapter.image.weight.new_zeros((1, adapter.image.in_features))
+    else:
+        import clip
+        from PIL import Image
+
+        encoder, preprocess = clip.load(str(WEIGHT_ROOT / "clip/ViT-B-32.pt"), device="cuda", jit=False)
+        with torch.inference_mode(), Image.open(args.image) as image:
+            pixels = preprocess(image.convert("RGB"))[None].cuda()
+            visual = F.normalize(encoder.encode_image(pixels).float(), dim=-1)
+        del encoder
     native = rollout(build_model(), [args.text], [args.seed], "july", adapter, visual)[0]
     poses, status = decode(native, "july")
     if status != "valid":
@@ -211,6 +219,7 @@ def main():
     args.output.parent.mkdir(parents=True, exist_ok=True)
     save_json(args.output, {
         "model": "mix", "protocol": "july", "prompt": args.text, "seed": args.seed,
+        "conditioning": "text_only_zero_visual" if args.text_only else "text_and_first_frame",
         "position_units": "GenDoP normalized translation, relative to the first predicted camera",
         "w": 512, "h": 512, "cx": 256, "cy": 256, "frames": frames,
     })
