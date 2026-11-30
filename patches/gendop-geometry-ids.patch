@@ -1,0 +1,157 @@
+diff --git a/core/models.py b/core/models.py
+index 7fd662a..bc647dd 100644
+--- a/core/models.py
++++ b/core/models.py
+@@ -3,6 +3,7 @@ import random
+ import trimesh
+ from functools import partial
+ from contextlib import nullcontext
++from pathlib import Path
+ 
+ import torch
+ import torch.nn as nn
+@@ -10,7 +11,7 @@ import torch.nn.functional as F
+ import torchvision.transforms as T
+ import torchvision.transforms.functional as TF
+ 
+-from transformers import CLIPTokenizer, CLIPTextModel, CLIPVisionModel, CLIPImageProcessor
++from transformers import CLIPTokenizer, CLIPTextConfig, CLIPTextModel, CLIPVisionModel, CLIPImageProcessor
+ 
+ import kiui
+ from core.options import Options
+@@ -25,9 +26,15 @@ class LMM(nn.Module):
+         self.opt = opt
+ 
+         if opt.cond_mode == 'text':
+-            pipe = StableDiffusionPipeline.from_pretrained('stabilityai/stable-diffusion-2-1-base')
+-            self.tokenizer = pipe.tokenizer
+-            self.text_encoder = pipe.text_encoder
++            clip_dir = Path(opt.resume).parent / 'sd21' if opt.resume else None
++            if clip_dir is not None and clip_dir.is_dir():
++                # The full GenDoP checkpoint restores this encoder along with the decoder.
++                self.tokenizer = CLIPTokenizer.from_pretrained(clip_dir / 'tokenizer')
++                self.text_encoder = CLIPTextModel(CLIPTextConfig.from_pretrained(clip_dir / 'text_encoder'))
++            else:
++                pipe = StableDiffusionPipeline.from_pretrained('stabilityai/stable-diffusion-2-1-base')
++                self.tokenizer = pipe.tokenizer
++                self.text_encoder = pipe.text_encoder
+             if opt.freeze_encoder:
+                 self.text_encoder = self.text_encoder.eval().half()
+                 self.text_encoder.requires_grad_(False)
+@@ -352,11 +359,14 @@ class LMM(nn.Module):
+             # batch detokenize to meshes
+             meshes = []
+             all_tokens = []
++            offset = self.opt.resolved_geometry_token_offset
+             for b in range(B):
+-                tokens = output_ids[b].detach().cpu().numpy() - 3  # remove offset
+-                assert np.all(tokens >= 0) and np.all(tokens <= self.opt.discrete_bins)
++                tokens = output_ids[b].detach().cpu().numpy() - offset
++                if offset == 3:
++                    assert np.all(tokens >= 0) and np.all(tokens <= self.opt.discrete_bins)
+                 if resume_ids is not None:
+-                    tokens = np.concatenate((resume_ids[b].detach().cpu().numpy(), tokens), axis=0)
++                    prefix = resume_ids[b].detach().cpu().numpy() - offset
++                    tokens = np.concatenate((prefix, tokens), axis=0)
+                 all_tokens.append(tokens)
+ 
+             return all_tokens
+diff --git a/core/options.py b/core/options.py
+index 35c7e80..d4a3eb9 100644
+--- a/core/options.py
++++ b/core/options.py
+@@ -1,7 +1,27 @@
+ import tyro
+ from dataclasses import dataclass
++from functools import lru_cache
++from hashlib import sha256
++from pathlib import Path
+ from typing import Tuple, Literal, Dict, Optional, List
+ 
++
++# Hugging Face Dubhe-zmc/GenDoP, original text_motion.safetensors (2025-07-01).
++_JULY_CHECKPOINT_SIZE = 2140709224
++_JULY_CHECKPOINT_SHA256 = '3e0e9c970e6fc0b2df924e266f163967f2924ad5692f2ecd84fbd6024a4759ab'
++
++
++@lru_cache(maxsize=16)
++def _checkpoint_offset(path: Path, size: int, mtime_ns: int) -> int:
++    if size != _JULY_CHECKPOINT_SIZE:
++        return 3
++    digest = sha256()
++    with path.open('rb') as stream:
++        for chunk in iter(lambda: stream.read(8 * 1024 * 1024), b''):
++            digest.update(chunk)
++    return 0 if digest.hexdigest() == _JULY_CHECKPOINT_SHA256 else 3
++
++
+ @dataclass
+ class Options:
+     ### tokenizer
+@@ -115,6 +135,24 @@ class Options:
+     image_path: Optional[str] = None
+     depth_path: Optional[str] = None
+ 
++    # Geometry ID convention: auto detects the July release (0), otherwise uses 3.
++    geometry_token_offset: Literal['auto', 0, 3] = 'auto'
++
++    @property
++    def resolved_geometry_token_offset(self) -> int:
++        if self.geometry_token_offset in (0, 3):
++            return self.geometry_token_offset
++        if self.geometry_token_offset != 'auto':
++            raise ValueError('geometry_token_offset must be auto, 0 or 3')
++        if not self.resume:
++            return 3
++        path = Path(self.resume).resolve()
++        try:
++            stat = path.stat()
++        except FileNotFoundError:
++            return 3
++        return _checkpoint_offset(path, stat.st_size, stat.st_mtime_ns)
++
+     
+ # all the default settings
+ config_defaults: Dict[str, Options] = {}
+@@ -148,4 +186,4 @@ config_defaults['ArAE'] = Options(
+     eval_mode='loss',
+ )
+ 
+-AllConfigs = tyro.extras.subcommand_type_from_defaults(config_defaults, config_doc)
+\ No newline at end of file
++AllConfigs = tyro.extras.subcommand_type_from_defaults(config_defaults, config_doc)
+diff --git a/core/provider.py b/core/provider.py
+index fcc170e..01df982 100644
+--- a/core/provider.py
++++ b/core/provider.py
+@@ -26,6 +26,7 @@ class ShotTrajDataset(Dataset):
+     def __init__(self, opt: Options, training=True):
+         
+         self.opt = opt
++        self.geometry_token_offset = opt.resolved_geometry_token_offset
+         self.training = training
+         
+         basedirs = []
+@@ -250,7 +251,7 @@ class ShotTrajDataset(Dataset):
+             idx = np.random.randint(0, len(self.items))
+             return self.__getitem__(idx)
+         results['cameras'] = cameras
+-        results['coords'] = coords + 3  # reserve 0,1,2 for special tokens
++        results['coords'] = coords + self.geometry_token_offset
+         results['text'] = text
+         results['rgb'] = rgb
+         results['depth'] = depth
+diff --git a/eval.py b/eval.py
+index 1ef6fc1..03eb245 100644
+--- a/eval.py
++++ b/eval.py
+@@ -323,7 +323,8 @@ if __name__ == "__main__":
+             ckpt = load_file(opt.resume, device='cpu')
+         else:
+             ckpt = torch.load(opt.resume, map_location='cpu')
+-        model.load_state_dict(ckpt, strict=False)
++        use_local_clip = opt.cond_mode == 'text' and os.path.isdir(os.path.join(os.path.dirname(opt.resume), 'sd21'))
++        model.load_state_dict(ckpt, strict=use_local_clip)
+         print(f'[INFO] Loaded checkpoint from {opt.resume}')
+     else:
+         print(f'[WARN] model randomly initialized, are you sane?')

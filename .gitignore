@@ -1,0 +1,19 @@
+# Only reviewable source and documentation belong in this repository.
+*
+!*/
+!*.py
+!*.md
+!*.patch
+!requirements*.txt
+!.gitignore
+!.gitattributes
+/external/
+/weights/
+**/.venv/
+**/__pycache__/
+**/shots/
+**/.cache/
+**/cache/
+**/features/
+.env*
+.DS_Store
