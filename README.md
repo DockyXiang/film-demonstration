@@ -1,6 +1,6 @@
 # Film Demonstration
 
-这个项目研究一个问题：训练相机轨迹生成模型时，相似镜头的真实运动能否给目标镜头提供额外监督，并让模型在部署时脱离示范库？
+训练相机轨迹生成模型时，相似镜头的真实运动能否给目标镜头提供额外监督，并让模型在部署时脱离示范库？这个仓库给出了示范选择、适配器训练与镜头级验证的实现。
 
 主实验使用冻结的 GenDoP。训练时，从 DataDoP 训练库检索示范，选择器给示范分配权重，小适配器学习修正 GenDoP 的轨迹 token 分数。推理时只加载原版生成器和训练好的适配器，输入首帧、运动描述和随机种子即可生成相机轨迹。
 
@@ -25,7 +25,7 @@ git -C external/GenDoP apply ../../patches/gendop-geometry-ids.patch
 
 先安装适配本机 CUDA 的 `torch` 和 `torchvision`，再运行 `python -m pip install -r requirements.txt`。已有 GenDoP 环境可直接复用，通过 `GENDOP_REPO` 指向已应用补丁的源码目录，通过 `FILM_DEMO_WEIGHTS` 指向外部权重根目录。
 
-用与显卡驱动匹配的 PyTorch 环境安装 GenDoP 所需依赖。生成器默认读取 `weights/GenDoP/text_motion.safetensors`，首帧编码使用 `weights/clip/ViT-B-32.pt`。离线文本编码需要 `weights/GenDoP/sd21/tokenizer/` 及 `weights/GenDoP/sd21/text_encoder/config.json`。计算 CLaTr 相关指标时还需要其评测权重。相机位姿、数据清单、特征缓存和各实验检查点在运行机器上准备或生成。[GenDoP 官方项目](https://github.com/3DTopia/GenDoP) · [发布权重](https://huggingface.co/Dubhe-zmc/GenDoP) · [DataDoP](https://huggingface.co/datasets/Dubhe-zmc/DataDoP) · [CLIP](https://github.com/openai/CLIP)
+生成器默认读取 `weights/GenDoP/text_motion.safetensors`，首帧编码使用 `weights/clip/ViT-B-32.pt`。离线文本编码需要 `weights/GenDoP/sd21/tokenizer/` 及 `weights/GenDoP/sd21/text_encoder/config.json`。计算 CLaTr 相关指标时还需要其评测权重。相机位姿、数据清单、特征缓存和各实验检查点在运行机器上准备或生成。[GenDoP 官方项目](https://github.com/3DTopia/GenDoP) · [发布权重](https://huggingface.co/Dubhe-zmc/GenDoP) · [DataDoP](https://huggingface.co/datasets/Dubhe-zmc/DataDoP) · [CLIP](https://github.com/openai/CLIP)
 
 ### 历史 mix 配方
 
