@@ -6,9 +6,12 @@
 
 | 目录 | 用途 |
 |---|---|
-| [GenDoP 主实验](outputs/GenDoP/) | DataDoP 数据准备、特征缓存、示范检索、选择器与适配器训练、反馈与评测 |
-| [Path–Tempo](outputs/PathTempo_pilot/) | 空间路径与时间进度分解、停顿与转弯控制的小规模研究 |
+| [GenDoP 主实验运行说明](outputs/GenDoP/README.md) | DataDoP 数据准备、特征缓存、示范检索、选择器与适配器训练、反馈与评测 |
+| [历史对照和消融](outputs/GenDoP/DataDoP/training_full/EXPERIMENTS.md) | 独立共享选择器、示范加权、逐轨迹反馈和 KL 约束等研究配方 |
+| [Path–Tempo 运行说明](outputs/PathTempo_pilot/README.md) | 空间路径与时间进度分解、停顿与转弯控制的小规模研究 |
 | [上游兼容补丁](patches/gendop-geometry-ids.patch) | 让 GenDoP 使用与发布权重对应的几何编号，并支持本地文本编码配置 |
+
+学生的三组节奏对照放在 [student-demo 分支](https://github.com/DockyXiang/film-demonstration/tree/student-demo/student_demo)。
 
 ### 准备 GenDoP
 
@@ -20,8 +23,23 @@ git -C external/GenDoP checkout 26099d0b5bdb5307701fd81cb41ab2ff0acea0c8
 git -C external/GenDoP apply ../../patches/gendop-geometry-ids.patch
 ```
 
+先安装适配本机 CUDA 的 `torch` 和 `torchvision`，再运行 `python -m pip install -r requirements.txt`。已有 GenDoP 环境可直接复用，通过 `GENDOP_REPO` 指向已应用补丁的源码目录，通过 `FILM_DEMO_WEIGHTS` 指向外部权重根目录。
+
 用与显卡驱动匹配的 PyTorch 环境安装 GenDoP 所需依赖。生成器默认读取 `weights/GenDoP/text_motion.safetensors`，首帧编码使用 `weights/clip/ViT-B-32.pt`。离线文本编码需要 `weights/GenDoP/sd21/tokenizer/` 及 `weights/GenDoP/sd21/text_encoder/config.json`。计算 CLaTr 相关指标时还需要其评测权重。相机位姿、数据清单、特征缓存和各实验检查点在运行机器上准备或生成。[GenDoP 官方项目](https://github.com/3DTopia/GenDoP) · [发布权重](https://huggingface.co/Dubhe-zmc/GenDoP) · [DataDoP](https://huggingface.co/datasets/Dubhe-zmc/DataDoP) · [CLIP](https://github.com/openai/CLIP)
 
 ### 历史 mix 配方
+
+```mermaid
+flowchart LR
+    A["训练镜头的描述和首帧"] --> B["从 A 库检索 32 条示范"]
+    B --> C["选择器加权示范的三段运动"]
+    C --> D["训练适配器"]
+    E["训练镜头的真实轨迹"] --> D
+    F["生成轨迹与反馈误差"] --> D
+    D --> H["部署适配器"]
+    G["新镜头的描述和首帧"] --> I["冻结的 GenDoP 与部署适配器"]
+    H --> I
+    I --> J["相机轨迹"]
+```
 
 每个训练镜头使用 32 条候选示范，以 75% 的选择器权重和 25% 的均匀权重混合。先用真实轨迹前缀训练 10 轮，再用自生成轨迹进行 2 轮反馈更新。这个历史版本的训练强度为 1.0，部署权重 `half.pt` 已包含 0.5 强度。训练、反馈、验证分别使用 19,314、3,508、1,321 个镜头；验证时先对同镜头的三个配对种子求平均，再比较镜头胜负。
