@@ -1,4 +1,8 @@
-# Film Demonstration
+# 学生任务 · 示范能否改善镜头的停顿节奏？
+
+从 [student_demo 的实验说明](student_demo/README.md) 开始。使用老师分发的两个输入文件，可以在 CPU 上比较原始 `mix`、固定停顿规则和匹配示范三组，再找出一个改善和一个退步的镜头。主研究代码的正式入口在 [main 分支](https://github.com/DockyXiang/film-demonstration/tree/main)。
+
+## 主实验背景
 
 训练相机轨迹生成模型时，相似镜头的真实运动能否给目标镜头提供额外监督，并让模型在部署时脱离示范库？这个仓库给出了示范选择、适配器训练与镜头级验证的实现。
 
