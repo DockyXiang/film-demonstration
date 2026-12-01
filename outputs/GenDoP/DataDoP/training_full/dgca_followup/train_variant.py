@@ -19,20 +19,25 @@ sys.path.insert(0, str(PAIRED))
 import pair_data
 import train_pair
 import warmup
+import mix_weights
 
 
 class DemonstrationTargets:
-    def __init__(self, variant):
+    def __init__(self, variant, selector_share=mix_weights.DEFAULT_SELECTOR_SHARE):
         if variant not in ("mix", "event"):
             raise ValueError(variant)
+        if not 0 < selector_share <= 1:
+            raise ValueError("Training the selector requires 0 < selector_share <= 1; at zero it receives no gradient.")
         self.variant = variant
+        self.selector_share = selector_share
         self.signature = {
             "variant": variant,
-            "learned_weight_fraction": 0.75,
-            "uniform_weight_fraction": 0.25,
+            "learned_weight_fraction": selector_share,
+            "uniform_weight_fraction": 1 - selector_share,
             "implementation_sha256": {
                 p.name: warmup.sha(p) for p in (
-                    Path(__file__), Path(warmup.__file__), Path(train_pair.__file__), Path(train_pair.cl.__file__)
+                    Path(__file__), Path(mix_weights.__file__), Path(warmup.__file__),
+                    Path(train_pair.__file__), Path(train_pair.cl.__file__)
                 )
             },
         }
@@ -65,7 +70,7 @@ class DemonstrationTargets:
 
         def target_for(ids, neighbors, weights, canonical_motions, fixed_phase):
             # The selector always receives its usual descriptors. Its softmax remains in the gradient path.
-            mixed = weights * 0.75 + 0.25 / weights.shape[1]
+            mixed = mix_weights.mix_demo_weights(weights, self.selector_share)
             if self.variant == "event":
                 segment_targets = (mixed[..., None, None] * movement[ids]).sum(1)
                 phase = query_phase[ids].long()
@@ -76,9 +81,11 @@ class DemonstrationTargets:
         return target_for
 
 
-def train(variant):
-    targets = DemonstrationTargets(variant)
-    directory = HERE / variant
+def train(variant, selector_share=mix_weights.DEFAULT_SELECTOR_SHARE, output_dir=None):
+    targets = DemonstrationTargets(variant, selector_share)
+    directory = (HERE / variant) if output_dir is None else Path(output_dir).resolve()
+    if selector_share != mix_weights.DEFAULT_SELECTOR_SHARE and directory in (HERE / "mix", HERE / "event"):
+        raise ValueError("Use --output-dir to keep a modified weighting experiment separate from the historical runs.")
     directory.mkdir(parents=True, exist_ok=True)
     # A process lock releases on exit, including abnormal termination.
     with (directory / "train.lock").open("a+b") as lock:
@@ -122,4 +129,8 @@ def train(variant):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("variant", choices=("mix", "event"))
-    train(parser.parse_args().variant)
+    parser.add_argument("--selector-share", type=float, default=mix_weights.DEFAULT_SELECTOR_SHARE,
+                        help="Learned fraction in (0, 1]; the remainder is uniform.")
+    parser.add_argument("--output-dir", type=Path, help="Store checkpoints and logs for this recipe here.")
+    args = parser.parse_args()
+    train(args.variant, args.selector_share, args.output_dir)

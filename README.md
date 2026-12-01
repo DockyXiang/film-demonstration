@@ -4,6 +4,8 @@
 
 主实验使用冻结的 GenDoP。训练时，从 DataDoP 训练库检索示范，选择器给示范分配权重，小适配器学习修正 GenDoP 的轨迹 token 分数。推理时只加载原版生成器和训练好的适配器，输入首帧、运动描述和随机种子即可生成相机轨迹。
 
+**想了解或修改示范库，从这里开始。** 在仓库根目录运行 `python tools/demo_bank_walkthrough.py`，可以看到“向右平移再停住”的镜头怎样筛候选、分权重、形成三段运动目标。这个例子只需 Python 标准库。正式代码的对应位置、真实数据建库和从头训练命令见[示范库学生指南](demonstration_bank/README.md)。
+
 ### 学生快速开始 · Windows 推理
 
 用有仓库访问权限的 GitHub 账号克隆 `main`。准备好 64 位 Python 3.11–3.13（终端能运行 `python`）、Git，以及驱动支持 CUDA 12.8 的 NVIDIA 显卡。在 PowerShell 运行：
