@@ -1,0 +1,19 @@
+{
+  "protocol_sha256": "386b31a972a741f8012218a8c0d502182b190148ea4c8ef45ebdb02aa6c39be5",
+  "shot_count": 1321,
+  "seeds_per_shot": 3,
+  "baseline_mean": 0.4901697455621805,
+  "arms": {
+    "0.5": {
+      "alpha": 0.5,
+      "shots_won": 717,
+      "shot_win_fraction": 0.5427706283118849,
+      "mean_cost": 0.4794538813633415,
+      "mean_cost_delta": -0.010715864198839074,
+      "single_draw_wins": 2111,
+      "single_draw_win_fraction": 0.5326772646984608,
+      "invalid": 1
+    }
+  },
+  "results_sha256": "8ed26821507e4146a492633a14f689cc283680271b6b419287f34268f134bb2d"
+}

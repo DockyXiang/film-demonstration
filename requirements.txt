@@ -10,7 +10,8 @@ transformers==4.47.1
 diffusers==0.34.0
 accelerate==1.8.1
 kiui==0.2.16
-tyro==0.9.25
+# The CLaTr evaluator uses torchtyping with typeguard 2.x.
+tyro==0.9.1
 trimesh
 megfile
 omegaconf
@@ -18,4 +19,7 @@ evo==1.38.1
 torchmetrics==1.8.2
 torchtyping==0.1.5
 typeguard==2.13.3
-clip @ git+https://github.com/openai/CLIP.git@16be45c7062240d445cce764f2afd9454a91ef7e
+opencv-python
+seaborn
+einops
+clip @ git+https://github.com/openai/CLIP.git@d05afc436d78f1c48dc0dbf8e5980a9d471f35f6

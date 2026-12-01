@@ -13,7 +13,7 @@ from dataclasses import replace
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from project_paths import GENDOP_REPO, PROJECT_ROOT, WEIGHT_ROOT
+from project_paths import GENDOP_REPO, MIX_CHECKPOINT, PROJECT_ROOT, WEIGHT_ROOT
 
 import numpy as np
 import torch
@@ -27,7 +27,7 @@ GENDOP = GENDOP_REPO
 WEIGHTS = WEIGHT_ROOT / "GenDoP/text_motion.safetensors"
 CHECKPOINT = ARCHIVE.parent / "DataDoP/training_full/dgca_followup/mix/training/models/half.pt"
 if not CHECKPOINT.is_file():
-    CHECKPOINT = WEIGHT_ROOT / "mix/half.pt"
+    CHECKPOINT = MIX_CHECKPOINT
 LENGTH = 300
 sys.path.insert(0, str(GENDOP))
 

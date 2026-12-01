@@ -1,4 +1,4 @@
-# Only reviewable source and documentation belong in this repository.
+# Keep generated research data and third-party weights local.
 *
 !*/
 !*.py
@@ -6,11 +6,19 @@
 !*.patch
 !requirements*.txt
 !/run.cmd
+!/setup.cmd
 !/prompt.txt
 !.gitignore
 !.gitattributes
 /external/
-/weights/
+/weights/*
+!/weights/mix/
+/weights/mix/*
+!/weights/mix/half.pt
+!/examples/mix_text_only/mix_transforms_pred.json
+!/examples/mix_text_only/mix_traj.png
+!/reports/mix/validation.json
+!/reports/mix/paper_metrics.json
 /archives/
 /figures/
 /students/

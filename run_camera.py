@@ -12,10 +12,9 @@ import sys
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "outputs/GenDoP"))
-from project_paths import GENDOP_REPO as UPSTREAM, WEIGHT_ROOT as WEIGHTS
+from project_paths import GENDOP_REPO as UPSTREAM, MIX_CHECKPOINT, WEIGHT_ROOT as WEIGHTS
 
 MIX = ROOT / "outputs/GenDoP/inference/infer_mix.py"
-ADAPTER = WEIGHTS / "mix/half.pt"
 BACKBONE = WEIGHTS / "GenDoP/text_motion.safetensors"
 DEFAULT_FRAME = UPSTREAM / "assets/examples/text_rgbd/case3_rgb.png"
 PROMPT_FILE = ROOT / "prompt.txt"
@@ -51,7 +50,7 @@ def main():
     if not prompt:
         parser.error("The movement description must not be blank.")
 
-    checkpoint = (args.checkpoint or (ADAPTER if args.model == "mix" else BACKBONE)).resolve()
+    checkpoint = (args.checkpoint or (MIX_CHECKPOINT if args.model == "mix" else BACKBONE)).resolve()
     if not checkpoint.is_file():
         parser.error(f"Checkpoint does not exist: {checkpoint}")
     if args.model == "gendop" and checkpoint.suffix.lower() != ".safetensors":

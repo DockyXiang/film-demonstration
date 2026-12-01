@@ -1,0 +1,78 @@
+{
+  "split": "paired held-out B validation, source-disjoint from training and feedback",
+  "shots": 1321,
+  "sources": 103,
+  "scored_shots": 1321,
+  "scored_sources": 103,
+  "sample_root": 20261124011,
+  "evaluator_seed": 42,
+  "model_sha256": "9cf6e0716950d4de5ebaa5e15e2643355856538813439c7525355c73894f9881",
+  "raw_checkpoints": {
+    "baseline": "3e0e9c970e6fc0b2df924e266f163967f2924ad5692f2ecd84fbd6024a4759ab",
+    "current": "6d16655f4364d0c9156ed0b603a44dd18de5f7668960236dc7280da7b7aca1b8",
+    "mix": "fa80f2b4242f0c553827b107beb3845caf4c971f528c0f409adb20bca7624d99",
+    "event": "d93e31c27b10639a6a28fbdc5f6ba5fc60f3aa0febc19c6d9b5a4c49cd896cdc"
+  },
+  "adaptation_strength": {
+    "current": 0.5,
+    "mix": 0.5,
+    "event": 0.5
+  },
+  "generation_file_sha256": {
+    "current": "ebc9eda4f518dc9d80a90f14a9d817c790b208a92992fea6733ed372f0e4a608",
+    "mix": "8ed26821507e4146a492633a14f689cc283680271b6b419287f34268f134bb2d",
+    "event": "3941d4afc5723db6444ace3101d0995e5dad15e475de375da0e513089ced33f6",
+    "baseline": "7764bf00d9496034565c34a8e25d4f9b2a8da97bb52b27188bc83b0df8b2607a"
+  },
+  "included_shot_ids_sha256": "3b8429bed594f6f7f013357aa4b1236c54558983aa092cbf5d6b655a9689dba0",
+  "seeds_sha256": "bb1dfe703aae2b41f4f8e9c46ad95f6f998e68723e0f161a51ee55d2690f62d8",
+  "fallback_counts": {
+    "baseline": 0,
+    "current": 0,
+    "mix": 0,
+    "event": 0
+  },
+  "common_support_excluded": 0,
+  "excluded_ids_and_statuses": {},
+  "status_counts": {
+    "baseline": {
+      "valid": 1321
+    },
+    "current": {
+      "valid": 1321
+    },
+    "mix": {
+      "valid": 1321
+    },
+    "event": {
+      "valid": 1321
+    }
+  },
+  "protocol": "Released Movement CLaTr; shared prediction noise, independent reference/text noise; 5 ordered coverage folds, k=3; 189-class weighted F1 on reconstructed motion; early EOS / wrong-length replaced by identity poses, other decode failures excluded jointly.",
+  "methods": {
+    "baseline": {
+      "f1": 0.3966113030910492,
+      "clatr_clip": 36.19371032714844,
+      "clatr_fid": 39.15917205810547,
+      "coverage": 0.8802689221427024
+    },
+    "current": {
+      "f1": 0.389936238527298,
+      "clatr_clip": 34.84089279174805,
+      "clatr_fid": 44.36007308959961,
+      "coverage": 0.869691317863081
+    },
+    "mix": {
+      "f1": 0.3923462927341461,
+      "clatr_clip": 35.06256103515625,
+      "clatr_fid": 43.67402267456055,
+      "coverage": 0.8742543193811899
+    },
+    "event": {
+      "f1": 0.3941262662410736,
+      "clatr_clip": 35.31596755981445,
+      "clatr_fid": 42.94981002807617,
+      "coverage": 0.8780163377430782
+    }
+  }
+}

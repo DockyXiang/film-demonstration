@@ -2,3 +2,4 @@
 *.py text eol=lf
 *.md text eol=lf
 *.patch -text
+/weights/mix/half.pt binary
